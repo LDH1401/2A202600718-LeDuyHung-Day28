@@ -1,5 +1,7 @@
 # scripts/production_readiness_check.py
-import requests, redis, subprocess
+import requests, redis, subprocess, os
+
+API = os.environ.get("API_BASE_URL", "http://localhost:8000")
 
 results = {}
 
@@ -14,9 +16,9 @@ def check(name, fn):
 
 print("\n=== RELIABILITY ===")
 check("Health check endpoint", lambda:
-    requests.get("http://localhost:8000/health").raise_for_status())
+    requests.get(f"{API}/health").raise_for_status())
 check("API Gateway responds", lambda:
-    requests.get("http://localhost:8000/docs").raise_for_status())
+    requests.get(f"{API}/docs").raise_for_status())
 
 print("\n=== OBSERVABILITY ===")
 check("Prometheus up", lambda:
@@ -24,11 +26,11 @@ check("Prometheus up", lambda:
 check("Grafana up", lambda:
     requests.get("http://localhost:3000/api/health").raise_for_status())
 check("Metrics endpoint exposed", lambda:
-    requests.get("http://localhost:8000/metrics").raise_for_status())
+    requests.get(f"{API}/metrics").raise_for_status())
 
 print("\n=== SECURITY ===")
 def check_unauthorized():
-    r = requests.get("http://localhost:8000/admin")
+    r = requests.get(f"{API}/admin")
     assert r.status_code in [401, 403, 404]
 
 check("Unauthorized request rejected", check_unauthorized)
